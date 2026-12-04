@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>智能体工坊 · 在手机上养一群自己的 AI 角色</title>
+<meta name="description" content="智能体工坊（Agent Studio）：一个可以自由创建、编辑、删除 AI 智能体的安卓应用。自定义人设，接入任意 OpenAI 兼容接口，聊天记录保存在本机。">
+<meta property="og:title" content="智能体工坊 · 自建 AI 智能体">
+<meta property="og:description" content="自由创建你的 AI 角色：写人设、配头像、接自己的模型接口，记录留在本机。">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Ccircle cx='54' cy='54' r='48' fill='%23EADDFF'/%3E%3Crect x='30' y='34' width='48' height='40' rx='10' fill='%236750A4'/%3E%3Ccircle cx='45' cy='50' r='4' fill='%23FEF7FF'/%3E%3Ccircle cx='63' cy='50' r='4' fill='%23FEF7FF'/%3E%3Crect x='44' y='62' width='20' height='3' fill='%23FEF7FF'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://miaoda.feishu.cn">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap">
+<style>
+:root{
+  --primary:#6750A4;--on-primary:#FFFFFF;--primary-container:#EADDFF;--on-primary-container:#21005D;
+  --secondary:#625B71;--secondary-container:#E8DEF8;--on-secondary-container:#1D192B;
+  --tertiary:#7D5260;--tertiary-container:#FFD8E4;
+  --surface:#FEF7FF;--surface-container-low:#F7F2FA;--surface-container:#FFFFFF;--surface-container-high:#F3EDF7;
+  --on-surface:#1D1B20;--on-surface-variant:#49454F;--outline:#79747E;--outline-variant:#CAC4D0;
+  --shadow:0 1px 3px rgba(29,27,32,.10), 0 8px 24px rgba(29,27,32,.06);
+  --shadow-lg:0 2px 6px rgba(29,27,32,.10), 0 18px 50px rgba(103,80,164,.14);
+  --font:"Noto Sans SC","PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{font-family:var(--font);background:var(--surface);color:var(--on-surface);line-height:1.65;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(900px 540px at 84% -10%, rgba(234,221,255,.85), transparent 62%),
+    radial-gradient(760px 500px at 2% 4%, rgba(232,222,248,.7), transparent 66%);}
+.wrap{position:relative;z-index:1}
+
+/* ============ 导航 ============ */
+.nav{position:sticky;top:0;z-index:50;background:rgba(254,247,255,.78);
+  backdrop-filter:saturate(180%) blur(18px);-webkit-backdrop-filter:saturate(180%) blur(18px);
+  border-bottom:1px solid transparent;transition:border-color .3s,box-shadow .3s}
+.nav.scrolled{border-color:var(--outline-variant);box-shadow:0 1px 12px rgba(29,27,32,.05)}
+.nav-inner{max-width:1120px;margin:0 auto;padding:11px 20px;display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;flex-shrink:0}
+.brand svg{width:36px;height:36px;flex-shrink:0}
+.brand-name{font-weight:700;font-size:16px;letter-spacing:.01em;line-height:1.2}
+.brand-sub{display:block;font-size:9.5px;color:var(--on-surface-variant);letter-spacing:.1em;line-height:1.4}
+.nav-links{display:flex;gap:2px;margin-left:auto}
+.nav-links a{text-decoration:none;color:var(--on-surface-variant);font-size:13px;padding:8px 13px;border-radius:999px;transition:background .25s,color .25s}
+.nav-links a:hover{background:var(--surface-container-high);color:var(--on-surface)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;cursor:pointer;font-family:inherit;
+  font-weight:500;border-radius:999px;text-decoration:none;position:relative;overflow:hidden;
+  -webkit-tap-highlight-color:transparent;transition:transform .18s ease,box-shadow .25s ease,background .25s ease}
+.btn:active{transform:scale(.97)}
+.btn .ripple{position:absolute;border-radius:50%;background:currentColor;opacity:.5;transform:scale(0);
+  pointer-events:none;animation:rip .6s ease-out forwards}
+@keyframes rip{to{transform:scale(2.8);opacity:0}}
+.btn-filled{background:var(--primary);color:#fff;box-shadow:0 2px 8px rgba(103,80,164,.28)}
+.btn-filled:hover{box-shadow:0 10px 26px rgba(103,80,164,.32)}
+.btn-tonal{background:var(--secondary-container);color:var(--on-secondary-container)}
+.btn-tonal:hover{background:#DED3F0}
+.btn-outline{background:transparent;color:var(--primary);border:1px solid var(--outline-variant)}
+.btn-outline:hover{background:rgba(234,221,255,.4)}
+.btn-sm{padding:9px 19px;font-size:13px}
+.btn-lg{padding:16px 32px;font-size:15.5px;font-weight:700}
+@media (max-width:800px){.nav-links{display:none}}
+
+/* ============ Hero ============ */
+.hero{max-width:1120px;margin:0 auto;padding:62px 20px 20px;display:grid;grid-template-columns:1.04fr .96fr;gap:44px;align-items:center}
+.badge{display:inline-flex;align-items:center;gap:8px;background:var(--primary-container);color:var(--on-primary-container);
+  padding:7px 14px;border-radius:999px;font-size:12px;font-weight:500}
+.badge i{width:7px;height:7px;border-radius:50%;background:var(--primary);display:block}
+h1{font-size:clamp(34px,5.4vw,58px);line-height:1.14;letter-spacing:-.02em;font-weight:900;margin-top:20px}
+h1 .g{background:linear-gradient(100deg,#6750A4 0%,#8C76C9 52%,#7D5260 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{font-size:15.5px;color:var(--on-surface-variant);margin-top:16px;max-width:33em}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;font-size:11.5px;
+  background:rgba(255,255,255,.72);color:var(--on-surface-variant);border:1px solid rgba(202,196,208,.55)}
+.note{font-size:11.5px;color:var(--outline);margin-top:14px}
+
+/* ============ 手机预览 ============ */
+.stage{display:flex;justify-content:center;position:relative}
+.stage::before{content:"";position:absolute;width:320px;height:320px;border-radius:50%;top:16%;
+  background:radial-gradient(circle,rgba(234,221,255,.9),rgba(234,221,255,0) 70%);filter:blur(4px)}
+.phone{position:relative;width:298px;border-radius:38px;padding:9px;background:linear-gradient(160deg,#3B3546,#221E28);
+  box-shadow:var(--shadow-lg);transform:rotate(-2deg);transition:transform .5s cubic-bezier(.2,.9,.2,1)}
+.phone:hover{transform:rotate(0) translateY(-6px)}
+.phone.flat{transform:none}
+.screen{background:var(--surface);border-radius:31px;overflow:hidden;padding:18px 15px 16px}
+.notch{width:70px;height:7px;border-radius:99px;background:#3B3546;margin:0 auto 13px}
+.ms-title{font-size:20px;font-weight:900;letter-spacing:-.01em}
+.ms-sub{font-size:9.5px;color:var(--on-surface-variant);margin-top:2px}
+.ms-card{background:#fff;border-radius:18px;padding:12px;margin-top:11px;box-shadow:0 1px 2px rgba(29,27,32,.06),0 6px 16px rgba(29,27,32,.05)}
+.ms-stat{display:flex;align-items:center;gap:7px}
+.ms-dot{width:7px;height:7px;border-radius:50%;background:var(--primary)}
+.ms-stat-t{font-size:10.5px;font-weight:700}
+.ms-chip{margin-left:auto;background:#EADDFF;color:#21005D;font-size:9px;padding:4px 9px;border-radius:99px;font-weight:700;white-space:nowrap;flex-shrink:0}
+.ms-hint{font-size:9px;color:#5F5B63;margin-top:7px}
+.ms-row{display:flex;align-items:center;gap:9px;background:#fff;border-radius:16px;padding:9px;margin-top:8px;box-shadow:0 1px 2px rgba(29,27,32,.06)}
+.ms-av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.ms-name{font-size:10.5px;font-weight:700;line-height:1.3}
+.ms-brief{font-size:8.5px;color:#5F5B63;line-height:1.4;max-width:150px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ms-fab{margin:12px 0 0 auto;width:fit-content;background:var(--primary);color:#fff;font-size:10.5px;font-weight:700;
+  padding:9px 14px;border-radius:99px;box-shadow:0 3px 10px rgba(103,80,164,.3)}
+.ms-bar{display:flex;align-items:center;gap:8px;padding:6px 0 10px}
+.ms-back{width:26px;height:26px;border-radius:99px;background:#F3EDF7;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--primary)}
+.ms-bar-name{font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ms-bar-sub{font-size:8px;color:#79747E;display:block;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:112px}
+.bubbles{display:flex;flex-direction:column;gap:7px;margin-top:4px}
+.bub{max-width:78%;padding:8px 11px;border-radius:14px;font-size:9.5px;line-height:1.6}
+.bub.ai{background:#F7F2FA;border:1px solid #E7E0EC;align-self:flex-start;color:#1D1B20}
+.bub.me{background:#EADDFF;align-self:flex-end;color:#21005D}
+.bub.small{font-size:8.5px;color:#5F5B63}
+.ms-input{display:flex;gap:6px;margin-top:10px}
+.ms-input-box{flex:1;background:#EDE6F4;border:1px solid #CAC4D0;border-radius:12px;padding:8px 10px;font-size:9px;color:#79747E}
+.ms-input-btn{background:var(--primary);color:#fff;border-radius:99px;padding:8px 13px;font-size:9px;font-weight:700}
+
+/* ============ 通用 ============ */
+.section{max-width:1120px;margin:0 auto;padding:72px 20px 0}
+.eyebrow{font-size:11.5px;font-weight:700;letter-spacing:.14em;color:var(--primary);text-transform:uppercase}
+h2{font-size:clamp(24px,3.3vw,35px);font-weight:900;letter-spacing:-.02em;margin-top:10px;line-height:1.22}
+.section-sub{color:var(--on-surface-variant);font-size:14.5px;margin-top:12px;max-width:40em}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .65s ease,transform .65s cubic-bezier(.2,.9,.2,1)}
+.reveal.in{opacity:1;transform:none}
+
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-top:34px}
+.card{background:var(--surface-container);border-radius:26px;padding:24px 22px;box-shadow:var(--shadow);
+  border:1px solid rgba(202,196,208,.3);transition:transform .3s ease,box-shadow .3s ease}
+.card:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg)}
+.card .ic{width:44px;height:44px;border-radius:13px;background:var(--secondary-container);display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+.card .ic svg{width:22px;height:22px;fill:var(--primary)}
+.card h3{font-size:15.5px;font-weight:700}
+.card p{font-size:12.5px;color:var(--on-surface-variant);margin-top:7px;line-height:1.75}
+.card.span2{grid-column:span 2}
+@media (max-width:920px){.grid-3{grid-template-columns:1fr 1fr}.card.span2{grid-column:span 2}}
+@media (max-width:640px){.grid-3{grid-template-columns:1fr}.card.span2{grid-column:span 1}}
+
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-top:34px}
+.step{background:var(--surface-container);border-radius:26px;padding:24px 22px;box-shadow:var(--shadow);
+  border:1px solid rgba(202,196,208,.3)}
+.step .n{font-size:52px;font-weight:900;line-height:1;letter-spacing:-.04em;color:var(--primary-container)}
+.step h3{font-size:15.5px;font-weight:700;margin-top:-4px}
+.step p{font-size:12.5px;color:var(--on-surface-variant);margin-top:7px}
+.step .tag{display:inline-block;margin-top:12px;font-size:10.5px;font-weight:700;color:var(--primary);
+  background:#F3EDF7;padding:5px 11px;border-radius:999px}
+@media (max-width:820px){.steps{grid-template-columns:1fr}}
+
+/* 双屏预览 */
+.screens{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:38px;justify-items:center}
+.screen-label{font-size:12px;color:var(--on-surface-variant);margin-top:14px;text-align:center}
+@media (max-width:720px){.screens{grid-template-columns:1fr}}
+
+/* 接口卡 */
+.api-wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:15px;margin-top:34px}
+.api-wrap>*,.grid-3>*,.steps>*,.screens>*{min-width:0}
+.api-wrap .card,.code{min-width:0}
+@media (max-width:860px){.api-wrap{grid-template-columns:1fr}}
+.code{background:#221E28;border-radius:20px;padding:18px 20px;margin-top:14px;overflow-x:auto}
+.code pre{font-family:var(--mono);font-size:11.5px;line-height:1.9;color:#E8DEF8;white-space:pre;overflow-x:auto}
+.code .k{color:#C8B4F0}
+.code .v{color:#D9E7C7}
+.code .c{color:#8C8698}
+.chip-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.mini{font-size:11px;padding:6px 12px;border-radius:999px;background:var(--surface-container-low);
+  border:1px solid rgba(202,196,208,.5);color:var(--on-surface-variant)}
+ul.ticks{margin-top:14px;display:grid;gap:9px;list-style:none}
+ul.ticks li{font-size:12.5px;color:var(--on-surface-variant);padding-left:22px;position:relative;line-height:1.7}
+ul.ticks li::before{content:"";position:absolute;left:0;top:6px;width:12px;height:12px;border-radius:50%;
+  background:var(--primary-container);box-shadow:inset 0 0 0 3px var(--primary)}
+
+/* FAQ */
+.faq{margin-top:30px;display:grid;gap:11px}
+details{background:var(--surface-container);border-radius:20px;border:1px solid rgba(202,196,208,.4);
+  box-shadow:0 1px 2px rgba(29,27,32,.04)}
+details[open]{box-shadow:var(--shadow)}
+details summary{list-style:none;cursor:pointer;padding:18px 20px;display:flex;align-items:center;gap:12px;font-size:13.5px}
+details summary::-webkit-details-marker{display:none}
+details summary .plus{margin-left:auto;width:24px;height:24px;border-radius:50%;background:var(--surface-container-high);
+  position:relative;flex-shrink:0;transition:background .3s}
+details summary .plus::before,details summary .plus::after{content:"";position:absolute;background:var(--primary);border-radius:2px;top:50%;left:50%;transform:translate(-50%,-50%)}
+details summary .plus::before{width:10px;height:2px}
+details summary .plus::after{width:2px;height:10px;transition:opacity .25s}
+details[open] summary .plus{background:var(--primary-container)}
+details[open] summary .plus::after{opacity:0}
+details .body{padding:0 20px 18px;font-size:12.5px;color:var(--on-surface-variant);line-height:1.85}
+details .body code{background:var(--surface-container-low);border-radius:6px;padding:1px 6px;font-family:var(--mono);font-size:11.5px;color:var(--primary)}
+
+/* 下载 */
+.dl-band{padding:0 20px;margin-top:78px}
+.dl-card{max-width:1120px;margin:0 auto;border-radius:34px;padding:54px 38px;text-align:center;color:#fff;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,#6750A4 0%,#7B62B8 52%,#4F3A86 100%);
+  box-shadow:0 22px 60px rgba(103,80,164,.28)}
+.dl-card::after{content:"";position:absolute;width:520px;height:520px;border-radius:50%;right:-150px;top:-210px;
+  background:radial-gradient(circle,rgba(255,255,255,.2),transparent 68%)}
+.dl-card h2{color:#fff;position:relative}
+.dl-card p{position:relative;color:rgba(255,255,255,.84);font-size:13.5px;margin-top:10px}
+.dl-btn{position:relative;margin-top:28px;background:#fff;color:var(--primary);padding:18px 40px;font-size:16px;font-weight:900;
+  border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.dl-btn:hover{box-shadow:0 16px 42px rgba(0,0,0,.28);transform:translateY(-2px)}
+.dl-meta{position:relative;display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin-top:20px}
+.dl-meta .chip{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.22);color:#fff}
+.dl-state{position:relative;max-width:440px;margin:16px auto 0;height:6px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden;opacity:0;transition:opacity .3s}
+.dl-state.show{opacity:1}
+.dl-fill{width:0;height:100%;background:#EADDFF;border-radius:99px;transition:width .4s ease}
+.dl-cap{position:relative;font-size:11.5px;color:rgba(255,255,255,.78);margin-top:9px;min-height:17px}
+
+/* 页脚 */
+footer{max-width:1120px;margin:0 auto;padding:52px 20px 42px;color:var(--outline);font-size:11.5px}
+.foot-top{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;
+  border-top:1px solid var(--outline-variant);padding-top:22px}
+.foot-brand{display:flex;align-items:center;gap:8px;color:var(--on-surface-variant);font-weight:700}
+.foot-brand svg{width:24px;height:24px}
+.foot-links{display:flex;gap:16px}
+.foot-links a{color:var(--outline);text-decoration:none}
+.foot-links a:hover{color:var(--primary)}
+.disclaim{margin-top:16px;line-height:1.9;font-size:10.5px;color:#8B8593}
+
+/* snackbar */
+.snack{position:fixed;left:50%;bottom:26px;transform:translate(-50%,150%);visibility:hidden;
+  background:#312C3B;color:#F3EDF7;padding:13px 20px;border-radius:14px;font-size:12.5px;z-index:80;
+  box-shadow:0 10px 28px rgba(0,0,0,.24);transition:transform .4s cubic-bezier(.2,.9,.2,1),visibility .4s;max-width:88vw;text-align:center}
+.snack.show{transform:translate(-50%,0);visibility:visible}
+
+@media (max-width:900px){
+  .hero{grid-template-columns:1fr;gap:36px;padding-top:38px}
+  .stage{order:-1}
+  .phone{transform:none;width:100%;max-width:296px}
+  .stage::before{top:0}
+  .dl-card{padding:42px 20px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+.mini-note{font-size:12px;color:#79747E;margin:6px 0 12px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="nav" id="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#top">
+      <svg viewBox="0 0 108 108" aria-hidden="true">
+        <circle cx="54" cy="54" r="48" fill="#EADDFF"/>
+        <rect x="30" y="34" width="48" height="40" rx="10" fill="#6750A4"/>
+        <circle cx="45" cy="50" r="4" fill="#FEF7FF"/>
+        <circle cx="63" cy="50" r="4" fill="#FEF7FF"/>
+        <rect x="44" y="62" width="20" height="3.5" rx="1.75" fill="#FEF7FF"/>
+        <rect x="52" y="30" width="4" height="5" fill="#6750A4"/>
+        <circle cx="54" cy="26" r="4" fill="#D0BCFF"/>
+      </svg>
+      <span><span class="brand-name">智能体工坊</span><span class="brand-sub">AGENT STUDIO</span></span>
+    </a>
+    <div class="nav-links">
+      <a href="#features">功能</a>
+      <a href="#preview">界面</a>
+      <a href="#api">接口</a>
+      <a href="#faq">常见问题</a>
+    </div>
+    <a class="btn btn-filled btn-sm js-download" href="#" role="button">下载 APK</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div>
+    <span class="badge"><i></i>v1.2 · Android 7.0+ · 42 KB</span>
+    <h1>给每个想法<br>造一个<span class="g">自己的 AI 角色</span></h1>
+    <p class="lede">
+      智能体工坊是一款安卓应用：想几个角色，写清楚它们是谁、怎么说话，
+      接上你自己的模型接口，然后和它们聊。创建、编辑、删除、清空记录，全部由你决定。
+    </p>
+    <div class="hero-actions">
+      <a class="btn btn-filled btn-lg js-download" href="#" role="button">
+        下载 APK
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3a1 1 0 0 1 .7.3l6 6a1 1 0 0 1-1.4 1.4L13 6.4V20a1 1 0 0 1-2 0V6.4L6.7 10.7A1 1 0 0 1 5.3 9.3l6-6A1 1 0 0 1 12 3z"/></svg>
+      </a>
+      <a class="btn btn-outline btn-lg" href="#preview">看看界面</a>
+    </div>
+    <div class="chips">
+      <span class="chip">自由创建 / 删除</span>
+      <span class="chip">人设即 System Prompt</span>
+      <span class="chip">独立会话记忆</span>
+      <span class="chip">OpenAI 兼容接口</span>
+      <span class="chip">7 家服务商预填</span>
+      <span class="chip">Material You</span>
+    </div>
+    <p class="note">不内置模型 · 不收集数据 · Key 只存本机</p>
+  </div>
+
+  <div class="stage" aria-label="主界面预览">
+    <div class="phone">
+      <div class="screen">
+        <div class="notch"></div>
+        <div class="ms-title">智能体工坊</div>
+        <div class="ms-sub">创建你的 AI 角色，设定它的人格</div>
+        <div class="ms-card">
+          <div class="ms-stat">
+            <span class="ms-dot"></span>
+            <span class="ms-stat-t">已创建 3 个智能体</span>
+            <span class="ms-chip">接口已配置</span>
+          </div>
+          <div class="ms-hint">点卡片直接对话，长按卡片可编辑或删除</div>
+        </div>
+
+        <div class="ms-row">
+          <div class="ms-av" style="background:rgba(103,80,164,.18);color:#6750A4">🧑‍💻</div>
+          <div>
+            <div class="ms-name">编程搭子</div>
+            <div class="ms-brief">先给结论再给代码，不废话</div>
+          </div>
+        </div>
+        <div class="ms-row">
+          <div class="ms-av" style="background:rgba(0,105,110,.18);color:#00696E">🌙</div>
+          <div>
+            <div class="ms-name">深夜树洞</div>
+            <div class="ms-brief">只听不劝，说话很轻</div>
+          </div>
+        </div>
+        <div class="ms-row">
+          <div class="ms-av" style="background:rgba(125,82,96,.18);color:#7D5260">📚</div>
+          <div>
+            <div class="ms-name">英语陪练</div>
+            <div class="ms-brief">每句都纠正语法，附中文解释</div>
+          </div>
+        </div>
+        <div class="ms-fab">+　新建智能体</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="section" id="features">
+  <div class="reveal">
+    <span class="eyebrow">Features</span>
+    <h2>它是你的，不是别人的</h2>
+    <p class="section-sub">没有官方角色商店，也没有预设好的「人设模板」塞给你。每个智能体都由你亲手写出来。</p>
+  </div>
+
+  <div class="grid-3">
+    <div class="card reveal">
+      <div class="ic"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5z"/></svg></div>
+      <h3>自由创建</h3>
+      <p>起名字、挑头像 emoji、选一个配色，写下它的人设与开场白。几秒钟，一个新的角色就出现了。</p>
+    </div>
+    <div class="card reveal">
+      <div class="ic"><svg viewBox="0 0 24 24"><path d="M9 3h6v2h-2v2h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h4V5H9V3zM5 9v10h14V9H5zm3 2h8v2H8v-2z"/></svg></div>
+      <h3>自由编辑</h3>
+      <p>对话页右上角「设定」随时改人设，改完立刻生效；首页长按卡片也能直接进编辑。</p>
+    </div>
+    <div class="card reveal">
+      <div class="ic"><svg viewBox="0 0 24 24"><path d="M6 7h12v2H6V7zm0 4h12v2H6v-2zm0 4h8v2H6v-2zM4 3h16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v14h16V5H4z"/></svg></div>
+      <h3>自由删除</h3>
+      <p>长按卡片选择删除，或编辑页底部删除。二次确认，删掉时它的聊天记录一起清干净。</p>
+    </div>
+    <div class="card reveal">
+      <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3C7 3 3 6.6 3 11c0 2.4 1.3 4.4 3.4 5.8-.2 1.2-.9 2.2-2 2.9 1.9.3 3.5-.5 4.8-1.6 1 .2 2 .3 3 .3v-2c-3.3 0-6-2.7-6-6V11c0-3 2.9-6 6.4-6s6.4 3 6.4 6v2.4c0 1.6-1.3 2.9-2.9 2.9h-2.4c-.5-.9-1.4-1.5-2.5-1.5-1.7 0-3 1.3-3 3s1.3 3 3 3c1.1 0 2-.6 2.5-1.5h1.9c2.7 0 4.9-2.2 4.9-4.9V11C19 6.6 17 3 12 3z"/></svg></div>
+      <h3>人设就是 System Prompt</h3>
+      <p>你写的设定会原样作为 system 消息发给模型，所以「只说三句话」「永远不用敬语」这类要求真能生效。</p>
+    </div>
+    <div class="card reveal">
+      <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 2v2h16V6H4zm0 4v8h16v-8H4zm2 2h6v2H6v-2z"/></svg></div>
+      <h3>每个智能体独立记忆</h3>
+      <p>聊天记录按智能体分别存在本机（最近 60 条），退出 App、重启手机都还在。想清掉某个角色的记录，对话页点「清空」。</p>
+    </div>
+    <div class="card reveal">
+      <div class="ic"><svg viewBox="0 0 24 24"><path d="M7 3h10l3 3v12a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zm0 2a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7l-2-2H7zm2 3h6v2H9V8zm0 4h6v2H9v-2zm0 4h4v2H9v-2z"/></svg></div>
+      <h3>服务商一键填充</h3>
+      <p>设置页一排按钮：OpenAI、DeepSeek、Kimi、通义、智谱、硅基流动、Ollama。点一下地址和模型自动写好，只差你自己的 Key。</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="preview">
+  <div class="reveal">
+    <span class="eyebrow">Preview</span>
+    <h2>两个界面，够用就好</h2>
+    <p class="section-sub">主界面管角色，对话界面管内容。全部原生控件绘制，圆角、pill 按钮、tonal 配色，跟随 Material You 规范。</p>
+  </div>
+
+  <div class="screens">
+    <div class="reveal">
+      <div class="phone flat">
+        <div class="screen">
+          <div class="notch"></div>
+          <div class="ms-title">智能体工坊</div>
+          <div class="ms-sub">创建你的 AI 角色，设定它的人格</div>
+          <div class="ms-card">
+            <div class="ms-stat"><span class="ms-dot"></span><span class="ms-stat-t">已创建 3 个智能体</span><span class="ms-chip">接口已配置</span></div>
+            <div class="ms-hint">点卡片直接对话，长按卡片可编辑或删除</div>
+          </div>
+          <div class="ms-row">
+            <div class="ms-av" style="background:rgba(103,80,164,.18);color:#6750A4">🧑‍💻</div>
+            <div><div class="ms-name">编程搭子</div><div class="ms-brief">先给结论再给代码，不废话</div></div>
+          </div>
+          <div class="ms-row">
+            <div class="ms-av" style="background:rgba(0,105,110,.18);color:#00696E">🌙</div>
+            <div><div class="ms-name">深夜树洞</div><div class="ms-brief">只听不劝，说话很轻</div></div>
+          </div>
+          <div class="ms-row">
+            <div class="ms-av" style="background:rgba(125,82,96,.18);color:#7D5260">📚</div>
+            <div><div class="ms-name">英语陪练</div><div class="ms-brief">每句都纠正语法，附中文解释</div></div>
+          </div>
+          <div class="ms-fab">+　新建智能体</div>
+        </div>
+      </div>
+      <div class="screen-label">主界面 · 角色列表</div>
+    </div>
+
+    <div class="reveal">
+      <div class="phone flat">
+        <div class="screen">
+          <div class="notch"></div>
+          <div class="ms-bar">
+            <div class="ms-back">←</div>
+            <div class="ms-av" style="width:28px;height:28px;background:rgba(0,105,110,.18);color:#00696E;font-size:13px">🌙</div>
+            <div><div class="ms-bar-name">深夜树洞</div><span class="ms-bar-sub">记录已保存在本机</span></div>
+            <div class="ms-chip">设定</div>
+          </div>
+          <div class="bubbles">
+            <div class="bub ai">在呢。今天怎么了？不想说也没关系，我就在这儿。</div>
+            <div class="bub me">项目又延期了，感觉自己什么都做不好。</div>
+            <div class="bub ai">听起来这阵子一直在硬扛。要不先说说最卡的那件事？</div>
+            <div class="bub me">就是不敢跟老板提，怕他觉得我能力不行。</div>
+            <div class="bub ai">怕被判断，比事情本身更累。你并不需要现在就想明白。</div>
+          </div>
+          <div class="ms-input">
+            <div class="ms-input-box">说点什么…</div>
+            <div class="ms-input-btn">发送</div>
+          </div>
+        </div>
+      </div>
+      <div class="screen-label">对话界面 · 人设生效</div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="api">
+  <div class="reveal">
+    <span class="eyebrow">Bring your own model</span>
+    <h2>接口自己填，模型自己选</h2>
+    <p class="section-sub">App 不内置模型、不绑定服务商。任何 OpenAI 格式的 <code style="font-family:var(--mono);font-size:12px">/chat/completions</code> 都能接。</p>
+  </div>
+
+  <div class="api-wrap">
+    <div class="card reveal">
+      <h3>选服务商，地址和模型自动填好</h3>
+      <p class="mini-note">点按钮 → 地址与模型自动写入，Key 从头到尾留在你手里。</p>
+      <div class="code">
+<pre><span class="c"># 接口设置</span>
+<span class="k">接口地址</span>  <span class="v">https://api.openai.com/v1/chat/completions</span>
+<span class="k">API Key</span>  <span class="v">sk-xxxxxxxxxxxx</span>
+<span class="k">模型名</span>    <span class="v">gpt-4o-mini</span></pre>
+      </div>
+      <div class="chip-row">
+        <span class="mini">OpenAI</span>
+        <span class="mini">DeepSeek</span>
+        <span class="mini">Kimi</span>
+        <span class="mini">通义千问</span>
+        <span class="mini">智谱 GLM</span>
+        <span class="mini">硅基流动</span>
+        <span class="mini">本地 Ollama</span>
+        <span class="mini">自定义</span>
+      </div>
+    </div>
+
+    <div class="card reveal">
+      <h3>边界，写清楚</h3>
+      <ul class="ticks">
+        <li>Key 只写入本机 SharedPreferences，不做校验、不上传、不埋点。</li>
+        <li>App 没有内置模型，不配接口也能创建和管理智能体，只是不能对话。</li>
+        <li>请求直接发往你填的地址，不经过任何中间服务器。</li>
+        <li>7 家主流服务商一键预填地址与模型名，你只补自己的 Key。</li>
+      </ul>
+      <p style="margin-top:14px">如果局域网跑 Ollama，地址填 <code style="font-family:var(--mono);font-size:11.5px">http://192.168.x.x:11434/v1/chat/completions</code>，Key 随便填个字符即可。</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="reveal">
+    <span class="eyebrow">Start</span>
+    <h2>三步开始</h2>
+  </div>
+  <div class="steps">
+    <div class="step reveal">
+      <div class="n">01</div>
+      <h3>配接口</h3>
+      <p>首页右上角「接口设置」，填地址、Key、模型名，保存。这一步只做一次。</p>
+      <span class="tag">最慢一分钟</span>
+    </div>
+    <div class="step reveal">
+      <div class="n">02</div>
+      <h3>建角色</h3>
+      <p>点「+ 新建智能体」，写名字和人设。人设越具体越好，例如「只用三句话回答」。</p>
+      <span class="tag">想几个角色</span>
+    </div>
+    <div class="step reveal">
+      <div class="n">03</div>
+      <h3>开始聊</h3>
+      <p>点卡片进入对话。记录自动存在本机，下次打开还在；清空或删除，随时由你决定。</p>
+      <span class="tag">随时可删</span>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="faq">
+  <div class="reveal">
+    <span class="eyebrow">FAQ</span>
+    <h2>常见问题</h2>
+  </div>
+  <div class="faq">
+    <details class="reveal">
+      <summary>需要账号或者登录吗<span class="plus"></span></summary>
+      <div class="body">不需要。App 没有账号系统，也没有云端服务，装好就能用；唯一要填的是你自己的模型接口。</div>
+    </details>
+    <details class="reveal">
+      <summary>聊天记录存在哪，会不会被上传<span class="plus"></span></summary>
+      <div class="body">存在手机本机的 SharedPreferences 里，每个智能体一份，最多保留最近 60 条。除了你自己配置的模型接口，App 不会向任何服务器发送数据。</div>
+    </details>
+    <details class="reveal">
+      <summary>删除智能体会怎样<span class="plus"></span></summary>
+      <div class="body">会连同它的人设和聊天记录一起删掉，操作前有二次确认。删了不能恢复，如果要留档，可以先截图或导出。</div>
+    </details>
+    <details class="reveal">
+      <summary>换服务商麻烦吗<span class="plus"></span></summary>
+      <div class="body">设置页点一下对应按钮，地址和默认模型就填好了，Key 换成那家的即可。切回旧服务商时 Key 不会自动恢复，需要重新粘一次。</div>
+    </details>
+    <details class="reveal">
+      <summary>为什么我的接口报 401 / 404<span class="plus"></span></summary>
+      <div class="body">401 多半是 Key 不对或没有权限；404 多半是地址少了路径，完整的应该是 <code>https://api.xxx.com/v1/chat/completions</code>。报错会原样显示在气泡里，方便你排查。</div>
+    </details>
+    <details class="reveal">
+      <summary>支持哪些手机<span class="plus"></span></summary>
+      <div class="body">Android 7.0 及以上，安装包 42 KB，没有第三方依赖。界面是原生控件绘制，不看系统版本也不会掉样式。</div>
+    </details>
+  </div>
+</section>
+
+<div class="dl-band" id="download">
+  <div class="dl-card">
+    <h2>下载智能体工坊</h2>
+    <p>42 KB，装完即用。第一次打开去「接口设置」填一次，就能建角色了。</p>
+    <a class="btn dl-btn js-download" href="#" role="button">
+      下载 APK
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3a1 1 0 0 1 .7.3l6 6a1 1 0 0 1-1.4 1.4L13 6.4V20a1 1 0 0 1-2 0V6.4L6.7 10.7A1 1 0 0 1 5.3 9.3l6-6A1 1 0 0 1 12 3z"/></svg>
+    </a>
+    <div class="dl-state" id="dlState"><div class="dl-fill" id="dlFill"></div></div>
+    <div class="dl-cap" id="dlCap"></div>
+    <div class="dl-meta">
+      <span class="chip">v1.2</span>
+      <span class="chip">Android 7.0+</span>
+      <span class="chip">42 KB</span>
+      <span class="chip">无需登录</span>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="foot-top">
+    <div class="foot-brand">
+      <svg viewBox="0 0 108 108" aria-hidden="true">
+        <circle cx="54" cy="54" r="48" fill="#EADDFF"/>
+        <rect x="30" y="34" width="48" height="40" rx="10" fill="#6750A4"/>
+        <circle cx="45" cy="50" r="4" fill="#FEF7FF"/>
+        <circle cx="63" cy="50" r="4" fill="#FEF7FF"/>
+      </svg>
+      <span>智能体工坊 · Agent Studio</span>
+    </div>
+    <div class="foot-links">
+      <a href="#features">功能</a>
+      <a href="#faq">常见问题</a>
+      <a href="#download">下载</a>
+    </div>
+  </div>
+  <p class="disclaim">
+    本站为「智能体工坊」安卓应用的官方网站。App 为个人开发工具，不内置任何模型，不提供模型服务，
+    与 OpenAI、DeepSeek 等模型提供方无从属关系；相关名称仅用于说明接口兼容性。
+  </p>
+</footer>
+
+</div>
+<div class="snack" id="snack"></div>
+
+<script>
+/* ============================================================
+   下载链接：改这一行就行
+   · 直链（结尾是 .apk，例如 Releases / 对象存储）→ 点击直接下载
+   · 网盘分享页（例如 111pan、蓝奏云）→ 点击在新标签打开下载页
+   GitHub Pages 场景建议直接把 APK 放进仓库，填相对路径
+   例如：var DOWNLOAD_URL = "app/智能体工坊-v1.2.apk";
+   ============================================================ */
+var DOWNLOAD_URL = "";
+var FILE_NAME = "智能体工坊-v1.2.apk";
+
+(function () {
+  var IS_DIRECT = /\.apk(\?|#|$)/i.test(DOWNLOAD_URL);
+  var nav = document.getElementById('nav');
+  var snack = document.getElementById('snack');
+  var snackTimer = null;
+
+  function toast(msg) {
+    snack.textContent = msg;
+    snack.classList.add('show');
+    clearTimeout(snackTimer);
+    snackTimer = setTimeout(function () { snack.classList.remove('show'); }, 3200);
+  }
+
+  function onScroll() {
+    if (window.scrollY > 8) nav.classList.add('scrolled');
+    else nav.classList.remove('scrolled');
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  document.addEventListener('pointerdown', function (e) {
+    var btn = e.target.closest('.btn');
+    if (!btn) return;
+    var r = btn.getBoundingClientRect();
+    var size = Math.max(r.width, r.height);
+    var rip = document.createElement('span');
+    rip.className = 'ripple';
+    rip.style.width = rip.style.height = size + 'px';
+    rip.style.left = (e.clientX - r.left - size / 2) + 'px';
+    rip.style.top = (e.clientY - r.top - size / 2) + 'px';
+    btn.appendChild(rip);
+    setTimeout(function () { rip.remove(); }, 640);
+  });
+
+  var items = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        var el = en.target, delay = 0;
+        if (el.parentElement && el.parentElement.classList.contains('grid-3')) {
+          delay = Array.prototype.indexOf.call(el.parentElement.children, el) * 55;
+        }
+        setTimeout(function () { el.classList.add('in'); }, delay);
+        io.unobserve(el);
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+    items.forEach(function (el) { io.observe(el); });
+  } else {
+    items.forEach(function (el) { el.classList.add('in'); });
+  }
+
+  var dlState = document.getElementById('dlState');
+  var dlFill = document.getElementById('dlFill');
+  var dlCap = document.getElementById('dlCap');
+
+  function directDownload() {
+    dlState.classList.add('show');
+    dlFill.style.width = '0%';
+    dlCap.textContent = '正在连接下载服务器…';
+    setTimeout(function () {
+      dlCap.textContent = '开始下载 ' + FILE_NAME;
+      dlFill.style.width = '30%';
+    }, 320);
+
+    var a = document.createElement('a');
+    a.href = DOWNLOAD_URL;
+    a.setAttribute('download', FILE_NAME);
+    a.rel = 'noopener';
+    a.target = '_self';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+
+    setTimeout(function () {
+      dlFill.style.width = '100%';
+      dlCap.textContent = '已开始下载；如果没有反应，直接点下面的链接。';
+      if (!dlCap.querySelector('a')) {
+        dlCap.appendChild(document.createElement('br'));
+        var fb = document.createElement('a');
+        fb.href = DOWNLOAD_URL;
+        fb.textContent = '直接下载';
+        fb.target = '_blank';
+        fb.rel = 'noopener';
+        fb.style.cssText = 'color:#EADDFF;font-size:11.5px;text-decoration:underline;';
+        dlCap.appendChild(fb);
+      }
+    }, 1400);
+  }
+
+  function onDownloadClick(e) {
+    if (!DOWNLOAD_URL) {
+      e.preventDefault();
+      toast('下载链接还没配置，稍后再来');
+      dlState.classList.add('show');
+      dlFill.style.width = '0%';
+      dlCap.textContent = '下载链接待接入';
+      return;
+    }
+    if (IS_DIRECT) {
+      e.preventDefault();
+      if (window.scrollY < 260 && window.innerWidth > 900) {
+        document.getElementById('download').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(directDownload, 650);
+      } else {
+        directDownload();
+      }
+      return;
+    }
+    // 网盘页：交给浏览器默认跳转（新标签），避免被当弹窗拦截
+    dlState.classList.add('show');
+    dlFill.style.width = '100%';
+    dlCap.textContent = '已在新标签打开下载页 → 点页面里的「下载」保存 APK';
+    toast('已打开下载页');
+    if (window.scrollY < 260) {
+      document.getElementById('download').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.js-download'), function (el) {
+    if (DOWNLOAD_URL && !IS_DIRECT) {
+      el.setAttribute('href', DOWNLOAD_URL);
+      el.setAttribute('target', '_blank');
+      el.setAttribute('rel', 'noopener');
+    }
+    el.addEventListener('click', onDownloadClick);
+  });
+})();
+</script>
+</body>
+</html>
